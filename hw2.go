@@ -15,13 +15,14 @@ const generatorPoly = 0b10011
 
 // polyMod выполняет деление полиномов в поле GF(2) (аналог CRC)
 func polyMod(dividend uint64, divisor uint64) uint64 {
+	// Если делитель равен 0, то возвращаем 0
 	if divisor == 0 {
 		return 0
 	}
 
 	degDivisor := bits.Len64(divisor) - 1
 	degDividend := bits.Len64(dividend) - 1
-
+	// Делим полиномов
 	for degDividend >= degDivisor {
 		shift := degDividend - degDivisor
 		dividend ^= (divisor << shift)
@@ -36,6 +37,7 @@ func encodeCyclic(data uint64) uint64 {
 	r := n - k
 	shiftedData := data << r
 	remainder := polyMod(shiftedData, generatorPoly)
+	// Итоговое слово получается как сумма сдвинутого информационного вектора и остатка от деления
 	codeword := shiftedData ^ remainder
 	return codeword
 }
@@ -49,6 +51,7 @@ func getSyndrome(received uint64) uint64 {
 func getErrorsByClasses() [][]uint64 {
 	errorClasses := make([][]uint64, n+1)
 	limit := uint64(1 << n)
+	// Генерируем всех векторов ошибок
 	for i := uint64(1); i < limit; i++ {
 		class := bits.OnesCount64(i)
 		errorClasses[class] = append(errorClasses[class], i)
@@ -81,9 +84,9 @@ func main() {
 	fmt.Printf("  Принятое слово:          %015b\n", receivedExample)
 	fmt.Printf("  Синдром:                 %04b\n", syndromeExample)
 	if syndromeExample != 0 {
-		fmt.Println("  ✓ Ошибка обнаружена (синдром != 0)")
+		fmt.Println("  Ошибка обнаружена (синдром != 0)")
 	} else {
-		fmt.Println("  ✗ Ошибка НЕ обнаружена")
+		fmt.Println("  Ошибка НЕ обнаружена")
 	}
 
 	// 2. Расчет Co
@@ -110,20 +113,21 @@ func main() {
 				detectedCount++
 			}
 		}
-
+		//рассчитываю Co через деление
 		Co := float64(detectedCount) / float64(totalInClass)
 		totalDetectedGlobal += detectedCount
 		totalErrorsGlobal += totalInClass
-
+		//заполняю табличку
 		note := ""
-		if Co == 1.0 {
+		switch Co {
+		case 1.0:
 			note = "Все обнаружены"
-		} else if Co == 0.0 {
+		case 0.0:
 			note = "Ни одна не обнаружена"
-		} else {
+		default:
 			note = fmt.Sprintf("Не обнаружено: %d", totalInClass-detectedCount)
 		}
-
+		//создаю табличку
 		fmt.Printf("%-3d | %-15d | %-15d | %-8.5f | %s\n",
 			i, totalInClass, detectedCount, Co, note)
 	}
